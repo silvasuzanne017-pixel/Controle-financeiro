@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Controle Financeiro</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+            padding-bottom: 70px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+        }
+
+        /* Header */
+        header {
+            background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+            color: white;
+            padding: 20px 16px;
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.2);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        h1 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .subtitle {
+            font-size: 0.875rem;
+            opacity: 0.9;
+        }
+
+        /* Status de Salvamento */
+        .save-status {
+            position: fixed;
+            top: 70px;
+            right: 16px;
+            background: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            z-index: 200;
+            transition: all 0.3s;
+        }
+
+        .save-status.saving {
+            background: #fef3c7;
+            color: #d97706;
+        }
+
+        .save-status.saved {
+            background: #d1fae5;
+            color: #059669;
+        }
+
+        .save-status .icon {
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Tabs */
+        .tabs-container {
+            background: white;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            border-bottom: 1px solid #e5e7eb;
+            position: sticky;
+            top: 64px;
+            z-index: 99;
+        }
+
+        .tabs {
+            display: flex;
+            padding: 0;
+            min-width: min-content;
+        }
+
+        .tab {
+            flex: 0 0 auto;
+            padding: 12px 16px;
+            background: white;
+            border: none;
+            cursor: pointer;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: #6b7280;
+            transition: all 0.2s;
+            border-bottom: 2px solid transparent;
+            white-space: nowrap;
+        }
+
+        .tab.active {
+            color: #2563eb;
+            border-bottom-color: #2563eb;
+            font-weight: 600;
+        }
+
+        .tab-content {
+            display: none;
+            padding: 16px;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Cards */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background: white;
+            padding: 16px;
+            border-radius: 12px;
+            border: 1px solid #e5e7eb;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+
+        .card-label {
+            font-size: 0.75rem;
+            color: #6b7280;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 8px;
+        }
+
+        .card-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #1f2937;
+        }
+
+        .card-receitas .card-value { color: #2563eb; }
+        .card-despesas .card-value { color: #dc2626; }
+        .card-saldo .card-value { color: #059669; }
+        .card-lucro .card-value { color: #7c3aed; }
+
+        /* Section */
+        .section {
+            margin-bottom: 24px;
+        }
+
+        .section-title {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 12px;
+            padding-left: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        /* Input Groups */
+        .input-group {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            margin-bottom: 8px;
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+
+        .input-group:focus-within {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .input-group label {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: #374151;
+        }
+
+        .input-group input {
+            width: 100px;
+            padding: 6px 8px;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            text-align: right;
+            font-weight: 600;
+            color: #1f2937;
+            background: #f9fafb;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            background: #eff6ff;
+        }
+
+        /* Charts */
+        .chart-container {
+            background: white;
+            padding: 16px;
+            border-radius: 12px;
+            border: 1px solid #e5e7eb;
+            margin-bottom: 16px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+
+        .chart-title {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .chart-wrapper {
+            height: 200px;
+            position: relative;
+        }
+
+        /* Metas */
+        .meta-item {
+            background: white;
+            padding: 12px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .meta-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .meta-name {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #1f2937;
+        }
+
+        .meta-percent {
+            background: #eff6ff;
+            color: #2563eb;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 0.75rem;
+        }
+
+        .meta-values {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.75rem;
+            color: #6b7280;
+        }
+
+        .meta-status {
+            text-align: center;
+            padding: 8px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.75rem;
+        }
+
+        .status-atingida {
+            background: #d1fae5;
+            color: #059669;
+        }
+
+        .status-nao-atingida {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+        /* Bottom Actions */
+        .bottom-actions {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            padding: 12px 16px;
+            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+            display: flex;
+            gap: 8px;
+            z-index: 1000;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn-primary {
+            background: #2563eb;
+            color: white;
+        }
+
+        .btn-primary:active {
+            background: #1e40af;
+        }
+
+        .btn-secondary {
+            background: white;
+            color: #2563eb;
+            border: 1px solid #2563eb;
+        }
+
+        .btn-secondary:active {
+            background: #eff6ff;
+        }
+
+        .btn-danger {
+            background: white;
+            color: #dc2626;
+            border: 1px solid #dc2626;
+        }
+
+        .btn-danger:active {
+            background: #fef2f2;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1f2937;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            display: none;
+            z-index: 2000;
+            font-size: 0.875rem;
+            font-weight: 500;
+            max-width: 90%;
+        }
+
+        .toast.show {
+            display: block;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                transform: translateX(-50%) translateY(-20px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(-50%) translateY(0);
+                opacity: 1;
+            }
+        }
+
+        /* Info Banner */
+        .info-banner {
+            background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+            color: #1e40af;
+            padding: 12px 16px;
+            margin: 16px;
+            border-radius: 12px;
+            border: 1px solid #93c5fd;
+            font-size: 0.875rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .info-banner .icon {
+            font-size: 1.25rem;
+            flex-shrink: 0;
+        }
+
+        .info-banner strong {
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        /* Responsividade Desktop */
+        @media (min-width: 768px) {
+            .container {
+                margin-top: 20px;
+                border-radius: 16px;
+                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            }
+
+            header {
+                border-radius: 16px 16px 0 0;
+                position: relative;
+            }
+
+            .tabs-container {
+                position: relative;
+                top: 0;
+            }
+
+            .bottom-actions {
+                position: relative;
+                border-radius: 0 0 16px 16px;
+                box-shadow: none;
+            }
+
+            body {
+                padding-bottom: 20px;
+            }
+
+            .cards-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+
+            .chart-wrapper {
+                height: 250px;
+            }
+
+            .save-status {
+                right: calc(50% - 300px + 16px);
+            }
+        }
+
+        /* Scrollbar */
+        .tabs-container::-webkit-scrollbar {
+            height: 0;
+        }
+
+        /* Loading */
+        .loading {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+            display: none;
+            z-index: 3000;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid #e5e7eb;
+            border-top-color: #2563eb;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="save-status saved" id="saveStatus">
+        <span class="icon">💾</span>
+        <span id="saveStatusText">Tudo salvo</span>
+    </div>
+
+    <div class="toast" id="toast"></div>
+    <div class="loading" id="loading">
+        <div class="spinner"></div>
+    </div>
+
+    <div class="container">
+        <header>
+            <h1>💰 Controle Financeiro</h1>
+            <p class="subtitle">Organize suas finanças 2025</p>
+        </header>
+
+        <div class="info-banner">
+            <span class="icon">🔒</span>
+            <div>
+                <strong>Seus dados estão seguros!</strong>
+                <div>✓ Salvamento automático a cada 10 segundos</div>
+                <div>✓ Salva automaticamente ao digitar</div>
+                <div>✓ Salva automaticamente ao sair da página</div>
+                <div>✓ Dados armazenados no seu dispositivo</div>
+            </div>
+        </div>
+
+        <div class="tabs-container">
+            <div class="tabs" id="tabsContainer"></div>
+        </div>
+
+        <div id="monthsContent"></div>
+
+        <div class="bottom-actions">
+            <button class="btn btn-primary" onclick="salvarDadosManual()">
+                <span>💾</span> Salvar
+            </button>
+            <button class="btn btn-secondary" onclick="exportarPDF()">
+                <span>📄</span> PDF
+            </button>
+            <button class="btn btn-danger" onclick="limparMes()">
+                <span>🗑️</span> Limpar
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const meses = [
+            'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+            'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+        ];
+
+        let mesAtual = new Date().getMonth();
+        let charts = {};
+        let autoSaveTimer = null;
+        let lastSaveTime = Date.now();
+
+        function init() {
+            criarTabs();
+            criarConteudoMeses();
+            carregarDados();
+            mudarMes(mesAtual);
+            iniciarAutoSave();
+            configurarEventosSaida();
+        }
+
+        function criarTabs() {
+            const tabsContainer = document.getElementById('tabsContainer');
+            meses.forEach((mes, index) => {
+                const tab = document.createElement('button');
+                tab.className = 'tab';
+                tab.textContent = mes;
+                tab.onclick = () => mudarMes(index);
+                tab.id = `tab-${index}`;
+                tabsContainer.appendChild(tab);
+            });
+        }
+
+        function criarConteudoMeses() {
+            const content = document.getElementById('monthsContent');
+            
+            meses.forEach((mes, index) => {
+                const mesDiv = document.createElement('div');
+                mesDiv.className = 'tab-content';
+                mesDiv.id = `mes-${index}`;
+                mesDiv.innerHTML = gerarHTMLMes(index);
+                content.appendChild(mesDiv);
+            });
+        }
+
+        function gerarHTMLMes(mesIndex) {
+            return `
+                <div class="cards-grid">
+                    <div class="card card-receitas">
+                        <div class="card-label">Receitas</div>
+                        <div class="card-value" id="totalReceitas-${mesIndex}">R$ 0</div>
+                    </div>
+                    <div class="card card-despesas">
+                        <div class="card-label">Despesas</div>
+                        <div class="card-value" id="totalDespesas-${mesIndex}">R$ 0</div>
+                    </div>
+                    <div class="card card-saldo">
+                        <div class="card-label">Saldo</div>
+                        <div class="card-value" id="saldo-${mesIndex}">R$ 0</div>
+                    </div>
+                    <div class="card card-lucro">
+                        <div class="card-label">Lucro</div>
+                        <div class="card-value" id="lucro-${mesIndex}">0%</div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">Receitas</div>
+                    <div class="input-group">
+                        <label>Salário</label>
+                        <input type="number" id="salario-${mesIndex}" data-mes="${mesIndex}" class="input-valor" step="0.01" min="0" value="0">
+                    </div>
+                    <div class="input-group">
+                        <label>Abono</label>
+                        <input type="number" id="abono-${mesIndex}" data-mes="${mesIndex}" class="input-valor" step="0.01" min="0" value="0">
+                    </div>
+                    <div class="input-group">
+                        <label>Tradução</label>
+                        <input type="number" id="traducao-${mesIndex}" data-mes="${mesIndex}" class="input-valor" step="0.01" min="0" value="0">
+                    </div>
+                    <div class="input-group">
+                        <label>Venda</label>
+                        <input type="number" id="venda-${mesIndex}" data-mes="${mesIndex}" class="input-valor" step="0.01" min="0" value="0">
+                    </div>
+                    <div class="input-group">
+                        <label>Extras</label>
+                        <input type="number" id="extras-${mesIndex}" data-mes="${mesIndex}" class="input-valor" step="0.01" min="0" value="0">
+                    </div>
+                    <div class="input-group">
+                        <label>Freelances</label>
+                        <input type="number" id="freelances-${mesIndex}" data-mes="${mesIndex}" class="input-valor" step="0.01" min="0" value="0">
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">Despesas</div>
+                    <div class="input-group">
+                        <label>Aluguel</label>
+                        <input type="number" id="aluguel-${mesIndex}" data-mes="${mesIndex}" class="input-valor" step="0.01" min="0" value="0">
+                    </div>
+                    <div class="input-group">
+                        <label>Comida</label>
+                        <input type="number" id="comida-${mesIndex}" data-mes="${mesIndex}" class="input-valor" step="0.01" min="0" value="0">
+                    </div>
+                    <div class="input-group">
+                        <label>Bebida</label>
+                        <input type="number" id="bebida-${mesIndex}" data-mes="${mesIndex}" class="input-valor" step="0.01" min="0" value="0">
+                    </div>
+                    <div class="input-group">
+                        <label>Lazer</label>
+                        <input type="number" id="lazer-${mesIndex}" data-mes="${mesIndex}" class="input-valor" step="0.01" min="0" value="0">
+                    </div>
+                    <div class="input-group">
+                        <label>Transporte</label>
+                        <input type="number" id="transporte-${mesIndex}" data-mes="${mesIndex}" class="input-valor" step="0.01" min="0" value="0">
+                    </div>
+                    <div class="input-group">
+                        <label>Saúde</label>
+                        <input type="number" id="saude-${mesIndex}" data-mes="${mesIndex}" class="input-valor" step="0.01" min="0" value="0">
+                    </div>
+                    <div class="input-group">
+                        <label>Educação</label>
+                        <input type="number" id="educacao-${mesIndex}" data-mes="${mesIndex}" class="input-valor" step="0.01" min="0" value="0">
+                    </div>
+                    <div class="input-group">
+                        <label>Contas</label>
+                        <input type="number" id="contas-${mesIndex}" data-mes="${mesIndex}" class="input-valor" step="0.01" min="0" value="0">
+                    </div>
+                    <div class="input-group">
+                        <label>Outros</label>
+                        <input type="number" id="outros-${mesIndex}" data-mes="${mesIndex}" class="input-valor" step="0.01" min="0" value="0">
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <div class="chart-title">Divisão de Receitas</div>
+                    <div class="chart-wrapper">
+                        <canvas id="chartReceitas-${mesIndex}"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <div class="chart-title">Divisão de Despesas</div>
+                    <div class="chart-wrapper">
+                        <canvas id="chartDespesas-${mesIndex}"></canvas>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">Metas de Economia</div>
+                    <div id="metas-${mesIndex}"></div>
+                </div>
+            `;
+        }
+
+        function mudarMes(index) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.getElementById(`tab-${index}`).classList.add('active');
+
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            document.getElementById(`mes-${index}`).classList.add('active');
+
+            mesAtual = index;
+            calcularMes(index);
+
+            document.getElementById(`tab-${index}`).scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+
+        function calcularMes(mesIndex) {
+            const salario = parseFloat(document.getElementById(`salario-${mesIndex}`).value) || 0;
+            const abono = parseFloat(document.getElementById(`abono-${mesIndex}`).value) || 0;
+            const traducao = parseFloat(document.getElementById(`traducao-${mesIndex}`).value) || 0;
+            const venda = parseFloat(document.getElementById(`venda-${mesIndex}`).value) || 0;
+            const extras = parseFloat(document.getElementById(`extras-${mesIndex}`).value) || 0;
+            const freelances = parseFloat(document.getElementById(`freelances-${mesIndex}`).value) || 0;
+
+            const totalReceitas = salario + abono + traducao + venda + extras + freelances;
+
+            const aluguel = parseFloat(document.getElementById(`aluguel-${mesIndex}`).value) || 0;
+            const comida = parseFloat(document.getElementById(`comida-${mesIndex}`).value) || 0;
+            const bebida = parseFloat(document.getElementById(`bebida-${mesIndex}`).value) || 0;
+            const lazer = parseFloat(document.getElementById(`lazer-${mesIndex}`).value) || 0;
+            const transporte = parseFloat(document.getElementById(`transporte-${mesIndex}`).value) || 0;
+            const saude = parseFloat(document.getElementById(`saude-${mesIndex}`).value) || 0;
+            const educacao = parseFloat(document.getElementById(`educacao-${mesIndex}`).value) || 0;
+            const contas = parseFloat(document.getElementById(`contas-${mesIndex}`).value) || 0;
+            const outros = parseFloat(document.getElementById(`outros-${mesIndex}`).value) || 0;
+
+            const totalDespesas = aluguel + comida + bebida + lazer + transporte + saude + educacao + contas + outros;
+
+            const saldo = totalReceitas - totalDespesas;
+            const lucro = totalReceitas > 0 ? (saldo / totalReceitas) * 100 : 0;
+
+            document.getElementById(`totalReceitas-${mesIndex}`).textContent = formatarMoeda(totalReceitas);
+            document.getElementById(`totalDespesas-${mesIndex}`).textContent = formatarMoeda(totalDespesas);
+            document.getElementById(`saldo-${mesIndex}`).textContent = formatarMoeda(saldo);
+            document.getElementById(`lucro-${mesIndex}`).textContent = lucro.toFixed(1) + '%';
+
+            atualizarGraficos(mesIndex, {
+                receitas: { salario, abono, traducao, venda, extras, freelances },
+                despesas: { aluguel, comida, bebida, lazer, transporte, saude, educacao, contas, outros }
+            });
+
+            atualizarMetas(mesIndex, totalReceitas, saldo);
+        }
+
+        function atualizarGraficos(mesIndex, dados) {
+            const ctxRec = document.getElementById(`chartReceitas-${mesIndex}`).getContext('2d');
+            
+            if (charts[`receitas-${mesIndex}`]) {
+                charts[`receitas-${mesIndex}`].destroy();
+            }
+
+            charts[`receitas-${mesIndex}`] = new Chart(ctxRec, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Salário', 'Abono', 'Tradução', 'Venda', 'Extras', 'Freelances'],
+                    datasets: [{
+                        data: Object.values(dados.receitas),
+                        backgroundColor: ['#2563eb', '#3b82f6', '#60a5fa', '#93c5fd', '#bfdbfe', '#dbeafe'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { 
+                            position: 'bottom',
+                            labels: { 
+                                boxWidth: 10,
+                                font: { size: 10 },
+                                padding: 8
+                            }
+                        }
+                    }
+                }
+            });
+
+            const ctxDesp = document.getElementById(`chartDespesas-${mesIndex}`).getContext('2d');
+            
+            if (charts[`despesas-${mesIndex}`]) {
+                charts[`despesas-${mesIndex}`].destroy();
+            }
+
+            charts[`despesas-${mesIndex}`] = new Chart(ctxDesp, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Aluguel', 'Comida', 'Bebida', 'Lazer', 'Transporte', 'Saúde', 'Educação', 'Contas', 'Outros'],
+                    datasets: [{
+                        data: Object.values(dados.despesas),
+                        backgroundColor: ['#dc2626', '#ef4444', '#f87171', '#fca5a5', '#fecaca', '#fee2e2', '#fef2f2', '#f3f4f6', '#e5e7eb'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { 
+                            position: 'bottom',
+                            labels: { 
+                                boxWidth: 10,
+                                font: { size: 10 },
+                                padding: 8
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function atualizarMetas(mesIndex, totalReceitas, saldo) {
+            const metas = [
+                { nome: 'Conservador', percent: '15%', valor: 0.15 },
+                { nome: 'Moderado', percent: '20%', valor: 0.20 },
+                { nome: 'Agressivo', percent: '25%', valor: 0.25 },
+                { nome: 'Muito Agressivo', percent: '30%', valor: 0.30 }
+            ];
+
+            let html = '';
+            metas.forEach(meta => {
+                const alvo = totalReceitas * meta.valor;
+                const falta = alvo - saldo;
+                const atingida = saldo >= alvo;
+
+                html += `
+                    <div class="meta-item">
+                        <div class="meta-header">
+                            <span class="meta-name">${meta.nome}</span>
+                            <span class="meta-percent">${meta.percent}</span>
+                        </div>
+                        <div class="meta-values">
+                            <span>Alvo: ${formatarMoeda(alvo)}</span>
+                            <span>Atual: ${formatarMoeda(saldo)}</span>
+                        </div>
+                        <div class="meta-status ${atingida ? 'status-atingida' : 'status-nao-atingida'}">
+                            ${atingida ? '✓ Meta Atingida' : '✗ Falta ' + formatarMoeda(falta)}
+                        </div>
+                    </div>
+                `;
+            });
+
+            document.getElementById(`metas-${mesIndex}`).innerHTML = html;
+        }
+
+        function formatarMoeda(valor) {
+            return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        // SISTEMA DE SALVAMENTO AUTOMÁTICO REFORÇADO
+        function salvarDados(silent = false) {
+            const dados = {};
+            
+            meses.forEach((mes, index) => {
+                const dadosMes = {};
+                const inputs = document.querySelectorAll(`input[data-mes="${index}"]`);
+                
+                inputs.forEach(input => {
+                    const campo = input.id.split('-')[0];
+                    dadosMes[campo] = input.value;
+                });
+                
+                dados[mes] = dadosMes;
+            });
+
+            try {
+                localStorage.setItem('controleFinanceiro2025', JSON.stringify(dados));
+                localStorage.setItem('controleFinanceiro2025_backup', JSON.stringify(dados));
+                localStorage.setItem('controleFinanceiro2025_lastSave', new Date().toISOString());
+                
+                lastSaveTime = Date.now();
+                atualizarStatusSalvamento('saved', 'Tudo salvo');
+                
+                if (!silent) {
+                    mostrarToast('✓ Dados salvos com sucesso');
+                }
+            } catch (error) {
+                console.error('Erro ao salvar:', error);
+                mostrarToast('✗ Erro ao salvar dados');
+            }
+        }
+
+        function salvarDadosManual() {
+            salvarDados(false);
+        }
+
+        function carregarDados() {
+            try {
+                let dados = JSON.parse(localStorage.getItem('controleFinanceiro2025') || '{}');
+                
+                // Se não houver dados, tenta carregar do backup
+                if (Object.keys(dados).length === 0) {
+                    dados = JSON.parse(localStorage.getItem('controleFinanceiro2025_backup') || '{}');
+                    if (Object.keys(dados).length > 0) {
+                        mostrarToast('📦 Dados restaurados do backup');
+                    }
+                }
+                
+                meses.forEach((mes, index) => {
+                    if (dados[mes]) {
+                        Object.keys(dados[mes]).forEach(campo => {
+                            const input = document.getElementById(`${campo}-${index}`);
+                            if (input) {
+                                input.value = dados[mes][campo];
+                            }
+                        });
+                    }
+                    calcularMes(index);
+                });
+
+                const lastSave = localStorage.getItem('controleFinanceiro2025_lastSave');
+                if (lastSave) {
+                    const saveDate = new Date(lastSave);
+                    console.log('Último salvamento:', saveDate.toLocaleString('pt-BR'));
+                }
+            } catch (error) {
+                console.error('Erro ao carregar:', error);
+                mostrarToast('✗ Erro ao carregar dados');
+            }
+        }
+
+        function iniciarAutoSave() {
+            // Auto-save a cada 10 segundos
+            setInterval(() => {
+                salvarDados(true);
+            }, 10000);
+
+            // Salva quando detecta inatividade (após 3 segundos sem digitar)
+            let inactivityTimer;
+            document.addEventListener('input', (e) => {
+                if (e.target.classList.contains('input-valor')) {
+                    clearTimeout(inactivityTimer);
+                    atualizarStatusSalvamento('saving', 'Salvando...');
+                    
+                    inactivityTimer = setTimeout(() => {
+                        salvarDados(true);
+                    }, 3000);
+                }
+            });
+        }
+
+        function configurarEventosSaida() {
+            // Salva ao sair da página
+            window.addEventListener('beforeunload', (e) => {
+                salvarDados(true);
+            });
+
+            // Salva quando a página perde o foco
+            window.addEventListener('blur', () => {
+                salvarDados(true);
+            });
+
+            // Salva quando o app vai para background (mobile)
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) {
+                    salvarDados(true);
+                }
+            });
+
+            // Salva quando detecta pausa (mobile)
+            window.addEventListener('pagehide', () => {
+                salvarDados(true);
+            });
+        }
+
+        function atualizarStatusSalvamento(status, texto) {
+            const statusEl = document.getElementById('saveStatus');
+            const textEl = document.getElementById('saveStatusText');
+            
+            statusEl.className = `save-status ${status}`;
+            textEl.textContent = texto;
+        }
+
+        function limparMes() {
+            if (confirm(`Limpar todos os dados de ${meses[mesAtual]}?`)) {
+                const inputs = document.querySelectorAll(`input[data-mes="${mesAtual}"]`);
+                inputs.forEach(input => input.value = '0');
+                calcularMes(mesAtual);
+                salvarDados();
+                mostrarToast('🗑️ Dados limpos');
+            }
+        }
+
+        async function exportarPDF() {
+            mostrarLoading(true);
+            mostrarToast('📄 Gerando PDF...');
+
+            const mesNome = meses[mesAtual];
+            const element = document.getElementById(`mes-${mesAtual}`);
+            
+            const opt = {
+                margin: 10,
+                filename: `controle-financeiro-${mesNome}-2025.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            try {
+                await html2pdf().set(opt).from(element).save();
+                mostrarToast('✓ PDF baixado com sucesso');
+            } catch (error) {
+                mostrarToast('✗ Erro ao gerar PDF');
+            } finally {
+                mostrarLoading(false);
+            }
+        }
+
+        function mostrarToast(mensagem) {
+            const toast = document.getElementById('toast');
+            toast.textContent = mensagem;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function mostrarLoading(mostrar) {
+            const loading = document.getElementById('loading');
+            if (mostrar) {
+                loading.classList.add('show');
+            } else {
+                loading.classList.remove('show');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            init();
+            
+            document.addEventListener('input', (e) => {
+                if (e.target.classList.contains('input-valor')) {
+                    const mesIndex = parseInt(e.target.dataset.mes);
+                    calcularMes(mesIndex);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
